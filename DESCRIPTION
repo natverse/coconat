@@ -18,6 +18,7 @@ Imports:
     checkmate,
     glue,
     Matrix (>= 1.5-3),
+    methods,
     grDevices,
     stats
 Suggests: 
