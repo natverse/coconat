@@ -9,3 +9,4 @@
 ^README\.Rmd$
 ^\.claude$
 ^samples$
+^\.claude$
