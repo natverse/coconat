@@ -18,6 +18,9 @@
 #'   triangle only, half memory). Default \code{FALSE}.
 #' @param distance If \code{TRUE}, return distance (\code{1 - similarity})
 #'   instead of similarity. Default \code{FALSE}.
+#' @param normalise Whether to scale each column (or row) to sum to 1 before
+#'   computing weighted Jaccard similarity. Only used when
+#'   \code{metric="weighted_jaccard"}; see \code{\link{jaccard_sim}}.
 #'
 #' @return A square similarity matrix, or a \code{\link{dist}} object when
 #'   \code{triangle = TRUE}.
@@ -33,7 +36,8 @@
 #' connectivity_similarity(am, metric="tanimoto")
 connectivity_similarity <- function(x, metric = c("cosine", "jaccard", "weighted_jaccard", "tanimoto"),
                                     sparse = FALSE, transpose = FALSE,
-                                    triangle = FALSE, distance = FALSE) {
+                                    triangle = FALSE, distance = FALSE,
+                                    normalise = FALSE) {
   metric <- match.arg(metric)
   switch(metric,
     cosine = cosine_sim(x, sparse = sparse, transpose = transpose,
@@ -41,7 +45,8 @@ connectivity_similarity <- function(x, metric = c("cosine", "jaccard", "weighted
     jaccard = jaccard_sim(x, weighted = FALSE, sparse = sparse, transpose = transpose,
                           triangle = triangle, distance = distance),
     weighted_jaccard = jaccard_sim(x, weighted = TRUE, sparse = sparse, transpose = transpose,
-                                   triangle = triangle, distance = distance),
+                                   triangle = triangle, distance = distance,
+                                   normalise = normalise),
     tanimoto = tanimoto_sim(x, sparse = sparse, transpose = transpose,
                             triangle = triangle, distance = distance)
   )
@@ -85,6 +90,13 @@ warn_natcpp <- function() {
 #'   \code{sum(min(a,b))} across shared features for each pair; compiled C++
 #'   backends are available for both dense and sparse output.
 #'
+#'   Weighted Jaccard on raw counts depends on overall magnitude: if column b
+#'   is column a multiplied by c > 1, their similarity is 1/c. This matters
+#'   when comparing datasets with different synapse detection rates. With
+#'   \code{normalise=TRUE} each column (or row when \code{transpose=TRUE}) is
+#'   first scaled to sum to 1, so similarity reflects only the relative
+#'   distribution of weights. Columns that are all zero are left unchanged.
+#'
 #' @param x A data matrix suitable for clustering (non-negative values expected)
 #' @param weighted If \code{FALSE} (the default), compute binary Jaccard
 #'   similarity. If \code{TRUE}, compute weighted (generalised) Jaccard
@@ -103,6 +115,10 @@ warn_natcpp <- function() {
 #'   triangle only, half memory). Default \code{FALSE}.
 #' @param distance If \code{TRUE}, return distance (\code{1 - similarity})
 #'   instead of similarity. Default \code{FALSE}.
+#' @param normalise If \code{TRUE}, scale each column (or row when
+#'   \code{transpose=TRUE}) to sum to 1 before computing weighted Jaccard
+#'   similarity (see details). Default \code{FALSE}. Ignored when
+#'   \code{weighted=FALSE}.
 #'
 #' @return A square similarity matrix, or a \code{\link{dist}} object when
 #'   \code{triangle = TRUE}.
@@ -116,16 +132,20 @@ warn_natcpp <- function() {
 #' jaccard_sim(am)
 #' # Weighted Jaccard
 #' jaccard_sim(am, weighted=TRUE)
+#' # Weighted Jaccard on each column's fractional weights
+#' jaccard_sim(am, weighted=TRUE, normalise=TRUE)
 jaccard_sim <- function(x, weighted = FALSE, sparse = FALSE, transpose = FALSE,
                         weighted_method = c("auto", "cpp_dense", "cpp_sparse",
                                             "dense", "sparse"),
-                        triangle = FALSE, distance = FALSE) {
+                        triangle = FALSE, distance = FALSE, normalise = FALSE) {
   cx <- class(x)
   if (!is.matrix(x) && !isTRUE(attr(cx, "package") == "Matrix"))
     stop("I don't recognise that as a matrix!")
   if (!inherits(x, "dgCMatrix"))
     x <- as(x, "dgCMatrix")
   weighted_method <- match.arg(weighted_method)
+  if (weighted && isTRUE(normalise))
+    x <- normalise_items(x, transpose = transpose)
   crossfun <- if(transpose) Matrix::tcrossprod else Matrix::crossprod
   n <- if(transpose) nrow(x) else ncol(x)
   nms <- if(transpose) rownames(x) else colnames(x)
@@ -171,6 +191,25 @@ jaccard_sim <- function(x, weighted = FALSE, sparse = FALSE, transpose = FALSE,
 
   if (inherits(sim, "dist")) sim
   else if (sparse) sim else as.matrix(sim)
+}
+
+#' Scale each column (or row) of a sparse matrix to sum to 1
+#'
+#' @param x A \code{dgCMatrix}
+#' @param transpose When \code{FALSE} scale columns, when \code{TRUE} rows.
+#' @return A \code{dgCMatrix}. All-zero columns (rows) are left unchanged.
+#' @noRd
+normalise_items <- function(x, transpose = FALSE) {
+  if (length(x@x) == 0L)
+    return(x)
+  if (transpose) {
+    totals <- Matrix::rowSums(x)
+    x@x <- x@x / totals[x@i + 1L]
+  } else {
+    totals <- Matrix::colSums(x)
+    x@x <- x@x / rep.int(totals, diff(x@p))
+  }
+  x
 }
 
 jaccard_weighted_feature_view <- function(x, transpose = FALSE) {

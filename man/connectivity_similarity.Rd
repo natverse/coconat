@@ -10,7 +10,8 @@ connectivity_similarity(
   sparse = FALSE,
   transpose = FALSE,
   triangle = FALSE,
-  distance = FALSE
+  distance = FALSE,
+  normalise = FALSE
 )
 }
 \arguments{
@@ -31,6 +32,10 @@ triangle only, half memory). Default \code{FALSE}.}
 
 \item{distance}{If \code{TRUE}, return distance (\code{1 - similarity})
 instead of similarity. Default \code{FALSE}.}
+
+\item{normalise}{Whether to scale each column (or row) to sum to 1 before
+computing weighted Jaccard similarity. Only used when
+\code{metric="weighted_jaccard"}; see \code{\link{jaccard_sim}}.}
 }
 \value{
 A square similarity matrix, or a \code{\link{dist}} object when

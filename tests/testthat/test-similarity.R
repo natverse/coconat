@@ -107,6 +107,66 @@ test_that("jaccard_sim: proportional columns differ from cosine", {
   expect_equal(jw["a","b"], 0.5)
 })
 
+test_that("jaccard_sim normalise=TRUE removes dependence on column totals", {
+  # a = 2*b, c has a different profile
+  m <- matrix(c(2,4,6, 1,2,3, 3,0,1), nrow = 3, ncol = 3)
+  colnames(m) <- c("a", "b", "c")
+  rownames(m) <- c("p1", "p2", "p3")
+
+  jn <- jaccard_sim(m, weighted = TRUE, normalise = TRUE)
+  expect_equal(jn["a","b"], 1)
+
+  # matches weighted Jaccard on explicitly normalised columns
+  mf <- sweep(m, 2, colSums(m), "/")
+  expect_equal(jn, jaccard_sim(mf, weighted = TRUE))
+  expect_equal(jn, naive_jaccard(mf, weighted = TRUE), ignore_attr = TRUE)
+
+  # rows with transpose=TRUE
+  mt <- t(m)
+  expect_equal(jaccard_sim(mt, weighted = TRUE, transpose = TRUE,
+                           normalise = TRUE), jn)
+
+  # binary Jaccard is unaffected
+  expect_equal(jaccard_sim(m, normalise = TRUE), jaccard_sim(m))
+  # default is unchanged
+  expect_equal(jaccard_sim(m, weighted = TRUE)["a","b"], 0.5)
+
+  # connectivity_similarity passes normalise through
+  expect_equal(connectivity_similarity(m, metric = "weighted_jaccard",
+                                       normalise = TRUE), jn)
+})
+
+test_that("jaccard_sim normalise=TRUE leaves all-zero columns alone", {
+  m <- Matrix::Matrix(c(4,0,1, 0,0,0, 2,3,1), nrow = 3, ncol = 3, sparse = TRUE)
+  colnames(m) <- c("a", "zero", "c")
+  jn <- jaccard_sim(m, weighted = TRUE, normalise = TRUE,
+                    weighted_method = "dense")
+  expect_false(anyNA(jn))
+  expect_equal(unname(jn["zero", c("a", "c")]), c(0, 0))
+})
+
+test_that("all weighted jaccard methods agree with normalise=TRUE", {
+  m <- Matrix::Matrix(c(4,0,1, 2,3,1, 0,3,0, 8,0,2), nrow = 3, ncol = 4,
+                      sparse = TRUE)
+  colnames(m) <- c("n1", "n2", "n3", "n4")
+  rownames(m) <- c("p1", "p2", "p3")
+  methods <- c("sparse", "dense",
+               if (requireNamespace("natcpp", quietly = TRUE))
+                 c("cpp_dense", "cpp_sparse"))
+  for (transpose in c(FALSE, TRUE)) {
+    x <- if (transpose) Matrix::t(m) else m
+    ref <- jaccard_sim(x, weighted = TRUE, transpose = transpose,
+                       normalise = TRUE, weighted_method = "dense")
+    expect_equal(ref["n1", "n4"], 1)
+    for (method in methods) {
+      suppressWarnings(expect_equal(
+        jaccard_sim(x, weighted = TRUE, transpose = transpose,
+                    normalise = TRUE, weighted_method = method),
+        ref, info = paste(method, "transpose", transpose)))
+    }
+  }
+})
+
 test_that("jaccard_sim: binary matrix gives same result for binary and weighted", {
   m <- Matrix::Matrix(c(1,0,1,0, 0,1,1,0, 1,1,0,1), nrow = 4, ncol = 3, sparse = TRUE)
   colnames(m) <- c("a", "b", "c")

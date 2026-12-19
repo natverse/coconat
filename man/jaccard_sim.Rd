@@ -11,7 +11,8 @@ jaccard_sim(
   transpose = FALSE,
   weighted_method = c("auto", "cpp_dense", "cpp_sparse", "dense", "sparse"),
   triangle = FALSE,
-  distance = FALSE
+  distance = FALSE,
+  normalise = FALSE
 )
 }
 \arguments{
@@ -39,6 +40,11 @@ triangle only, half memory). Default \code{FALSE}.}
 
 \item{distance}{If \code{TRUE}, return distance (\code{1 - similarity})
 instead of similarity. Default \code{FALSE}.}
+
+\item{normalise}{If \code{TRUE}, scale each column (or row when
+\code{transpose=TRUE}) to sum to 1 before computing weighted Jaccard
+similarity (see details). Default \code{FALSE}. Ignored when
+\code{weighted=FALSE}.}
 }
 \value{
 A square similarity matrix, or a \code{\link{dist}} object when
@@ -56,6 +62,13 @@ Both variants are optimised for sparse matrices. The binary variant
   intersection/union computation. The weighted variant accumulates
   \code{sum(min(a,b))} across shared features for each pair; compiled C++
   backends are available for both dense and sparse output.
+
+  Weighted Jaccard on raw counts depends on overall magnitude: if column b
+  is column a multiplied by c > 1, their similarity is 1/c. This matters
+  when comparing datasets with different synapse detection rates. With
+  \code{normalise=TRUE} each column (or row when \code{transpose=TRUE}) is
+  first scaled to sum to 1, so similarity reflects only the relative
+  distribution of weights. Columns that are all zero are left unchanged.
 }
 \examples{
 da2ds15=readRDS(system.file('sampledata/da2ds15.rds', package = 'coconat'))
@@ -64,6 +77,8 @@ am=partner_summary2adjacency_matrix(da2ds15, inputcol = 'partner', outputcol = '
 jaccard_sim(am)
 # Weighted Jaccard
 jaccard_sim(am, weighted=TRUE)
+# Weighted Jaccard on each column's fractional weights
+jaccard_sim(am, weighted=TRUE, normalise=TRUE)
 }
 \seealso{
 \code{\link{cosine_sim}}, \code{\link{connectivity_similarity}}
