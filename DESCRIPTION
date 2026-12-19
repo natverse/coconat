@@ -18,9 +18,11 @@ Imports:
     checkmate,
     glue,
     Matrix (>= 1.5-3),
+    memoise,
+    methods,
     grDevices,
     stats
-Suggests: 
+Suggests:
     covr,
     spelling,
     testthat (>= 3.0.0),
@@ -32,6 +34,7 @@ Suggests:
     rmarkdown,
     dplyr,
     dendroextras
+Enhances: natcpp (>= 0.3.0)
 Language: en-GB
 Config/testthat/edition: 3
 URL: https://github.com/natverse/coconat,
