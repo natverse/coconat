@@ -35,7 +35,6 @@ Suggests:
     dplyr,
     dendroextras
 Enhances: natcpp (>= 0.3.0)
-Remotes: natverse/natcpp@feature/weighted-jaccard
 Language: en-GB
 Config/testthat/edition: 3
 URL: https://github.com/natverse/coconat,
