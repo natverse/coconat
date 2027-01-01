@@ -35,8 +35,7 @@ The second point is vital since the same numeric identifier can be used
 in different datasets to refer to different neurons.
 
 We provide a number of functions to assist with this. At the most basic
-level
-[`id2char()`](https://natverse.org/coconat/reference/id2char.md)will
+level [`id2char()`](https://rdrr.io/pkg/nat.utils/man/id2char.html)will
 convert numeric ids to a character representation taking care of issues
 like the fact that `as.character(1e5)`=1e+05 which can cause trouble.
 
