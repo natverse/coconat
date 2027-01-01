@@ -1,5 +1,10 @@
 # coconat (development version)
 
+* `id2char()` now comes from the nat.utils package, and is re-exported so that
+  existing code keeps working. It also accepts factors, and ids that may be wrong
+  (`numeric` ids of 2^53 or more, and numbers that are not whole) now become `NA`
+  with a warning.
+
 # coconat 0.1.2
 
 * Add `add_cluster_info()` by @jefferis in https://github.com/natverse/coconat/pull/5

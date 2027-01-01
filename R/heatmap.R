@@ -1,5 +1,5 @@
 custom_interactive_heatmap <- function(hm) {
-  check_package_available('InteractiveComplexHeatmap', repo = 'Bio')
+  check_package_available('InteractiveComplexHeatmap', repo = 'Bioconductor')
   check_package_available('kableExtra')
   check_package_available('shiny')
 
@@ -52,7 +52,7 @@ cosine_heatmap <- function(x, labRow=rownames(x), interactive=FALSE,
   }
 
   if(interactive) {
-    check_package_available('ComplexHeatmap', repo = 'Bio')
+    check_package_available('ComplexHeatmap', repo = 'Bioconductor')
     hm <- ComplexHeatmap::Heatmap(
       x,
       row_labels=labRow,
