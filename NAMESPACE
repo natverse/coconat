@@ -13,7 +13,10 @@ export(prepare_cosine_matrix)
 export(register_dataset)
 export(rowScaleM)
 importFrom(grDevices,hcl.colors)
-importFrom(nat.utils,id2char)
+importFrom(nat.utils,
+  check_package_available,
+  id2char
+)
 importFrom(stats,
   as.dist,
   hclust,
